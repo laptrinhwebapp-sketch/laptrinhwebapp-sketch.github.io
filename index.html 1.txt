@@ -1,0 +1,868 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── MOCK DATA ────────────────────────────────────────────────────────────────
+const SUBJECTS = [
+  "Design Thinking", "Macroeconomics", "International Business",
+  "Marketing", "Financial Accounting", "Econometrics",
+  "Business Law", "International Trade", "Statistics", "Management"
+];
+
+const TYPES = ["Lecture Notes", "Mock Test", "Slides", "Summary", "Exercise"];
+
+const INITIAL_DOCS = [
+  {
+    id: 1, title: "Design Thinking - Chapter 2: Empathy Process",
+    subject: "Design Thinking", lecturer: "Pham Thi My Dung", year: "2025-2026",
+    type: "Lecture Notes", uploader: "Trang Linh Nguyen", uploaderID: 2,
+    views: 312, avgRating: 4.9, numRatings: 28,
+    description: "Detailed notes on the empathy phase including observation methods, interview techniques and 5 Whys. Covers all content from the 2025-2026 syllabus.",
+    date: "2025-11-17", fileType: "PDF", fileSize: "2.4 MB",
+    comments: [
+      { id: 1, user: "Hoang Nam Ta", userID: 3, text: "Tài liệu rất chi tiết, thank you!", stars: 5, date: "2025-11-18" },
+      { id: 2, user: "Minh Hanh Bui", userID: 4, text: "Bạn có thể bổ sung thêm các chap sau không?", stars: 5, date: "2025-11-20" },
+    ]
+  },
+  {
+    id: 2, title: "Macroeconomics - Mock Test Chapter 4: Financial Markets",
+    subject: "Macroeconomics", lecturer: "Nguyen Van A", year: "2025-2026",
+    type: "Mock Test", uploader: "Thao Phuong To", uploaderID: 5,
+    views: 289, avgRating: 4.7, numRatings: 21,
+    description: "Full mock test for chapter 4 with answers. Based on TCHE302 curriculum with Dr. Nguyen Van A. Includes 40 multiple choice + 5 essay questions.",
+    date: "2025-11-12", fileType: "PDF", fileSize: "1.8 MB",
+    comments: [
+      { id: 1, user: "Quynh Huong Ngo", userID: 1, text: "Đề thi rất sát với đề thật, recommend mạnh!", stars: 5, date: "2025-11-14" },
+    ]
+  },
+  {
+    id: 3, title: "International Business - Unit 1: Introduction",
+    subject: "International Business", lecturer: "Le Thi Bich", year: "2024-2025",
+    type: "Lecture Notes", uploader: "Quynh Huong Ngo", uploaderID: 1,
+    views: 198, avgRating: 4.6, numRatings: 15,
+    description: "Comprehensive notes on Unit 1 covering globalization, types of international business, and key terminology. Based on ESP231 course.",
+    date: "2024-12-01", fileType: "PDF", fileSize: "3.1 MB",
+    comments: []
+  },
+  {
+    id: 4, title: "Marketing - Full Semester Slides 2025",
+    subject: "Marketing", lecturer: "Tran Thi Huong", year: "2025-2026",
+    type: "Slides", uploader: "Hoang Anh Tuan", uploaderID: 6,
+    views: 156, avgRating: 4.3, numRatings: 12,
+    description: "Complete slide deck for MARE201 semester 1. All 12 weeks included. PowerPoint format converted to PDF.",
+    date: "2025-10-05", fileType: "PDF", fileSize: "8.7 MB",
+    comments: []
+  },
+  {
+    id: 5, title: "Financial Accounting - Cash Flow Chapter 14",
+    subject: "Financial Accounting", lecturer: "Nguyen Thuy Quynh", year: "2024-2025",
+    type: "Lecture Notes", uploader: "Thao Phuong To", uploaderID: 5,
+    views: 100, avgRating: 4.6, numRatings: 8,
+    description: "Detailed notes for KETE201 Ch14. Includes worked examples from class and practice problems with solutions.",
+    date: "2024-12-01", fileType: "PDF", fileSize: "1.2 MB",
+    comments: []
+  },
+  {
+    id: 6, title: "Econometrics - Practice Problems Set 3",
+    subject: "Econometrics", lecturer: "Nguyen Thuy Quynh", year: "2025-2026",
+    type: "Exercise", uploader: "Trang Linh Nguyen", uploaderID: 2,
+    views: 87, avgRating: 4.8, numRatings: 6,
+    description: "Problem set 3 covering OLS regression, hypothesis testing, and multicollinearity. Solutions included.",
+    date: "2025-11-28", fileType: "PDF", fileSize: "945 KB",
+    comments: []
+  },
+  {
+    id: 7, title: "International Trade - Summary All Chapters",
+    subject: "International Trade", lecturer: "Do Manh Hung", year: "2024-2025",
+    type: "Summary", uploader: "Hoang Anh Tuan", uploaderID: 6,
+    views: 245, avgRating: 4.5, numRatings: 19,
+    description: "Concise summary of all 10 chapters. Perfect for last-minute exam revision. Includes key theories, diagrams, and formulas.",
+    date: "2024-11-30", fileType: "PDF", fileSize: "4.2 MB",
+    comments: []
+  },
+  {
+    id: 8, title: "Business Law - Mock Test Midterm 2025",
+    subject: "Business Law", lecturer: "Pham Van Duc", year: "2025-2026",
+    type: "Mock Test", uploader: "Nguyen Vu To Uyen", uploaderID: 7,
+    views: 178, avgRating: 4.4, numRatings: 14,
+    description: "Midterm mock test based on actual exam structure. 30 multiple choice + 3 case studies. Covers contracts, business entities, and IP law.",
+    date: "2025-10-22", fileType: "PDF", fileSize: "1.5 MB",
+    comments: []
+  },
+];
+
+const INITIAL_USERS = [
+  { id: 1, name: "Quynh Huong Ngo", email: "quynh@ftu.edu.vn", uploads: 3, saved: [] },
+  { id: 2, name: "Trang Linh Nguyen", email: "linh@ftu.edu.vn", uploads: 8, saved: [] },
+  { id: 3, name: "Hoang Nam Ta", email: "nam@ftu.edu.vn", uploads: 2, saved: [] },
+  { id: 4, name: "Minh Hanh Bui", email: "hanh@ftu.edu.vn", uploads: 1, saved: [] },
+  { id: 5, name: "Thao Phuong To", email: "phuong@ftu.edu.vn", uploads: 5, saved: [] },
+  { id: 6, name: "Hoang Anh Tuan", email: "tuan@ftu.edu.vn", uploads: 4, saved: [] },
+  { id: 7, name: "Nguyen Vu To Uyen", email: "uyen@ftu.edu.vn", uploads: 2, saved: [] },
+];
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+const Icon = {
+  Search: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>,
+  Upload: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+  Star: ({ filled }) => <svg viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} className="w-4 h-4"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>,
+  Download: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  BookOpen: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+  Eye: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+  User: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+  Bookmark: ({ filled }) => <svg viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>,
+  Filter: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"/></svg>,
+  X: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  ChevronLeft: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><polyline points="15,18 9,12 15,6"/></svg>,
+  FileText: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-8 h-8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>,
+  TrendingUp: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg>,
+  Clock: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>,
+  Plus: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  LogOut: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const TYPE_COLORS = {
+  "Lecture Notes": "bg-blue-100 text-blue-700",
+  "Mock Test": "bg-orange-100 text-orange-700",
+  "Slides": "bg-purple-100 text-purple-700",
+  "Summary": "bg-green-100 text-green-700",
+  "Exercise": "bg-rose-100 text-rose-700",
+};
+
+function StarRow({ rating, size = "sm", interactive = false, onRate }) {
+  const [hover, setHover] = useState(0);
+  const stars = interactive ? (hover || rating) : rating;
+  return (
+    <div className={`flex gap-0.5 ${interactive ? "cursor-pointer" : ""}`}>
+      {[1, 2, 3, 4, 5].map(i => (
+        <span
+          key={i}
+          className={`${size === "lg" ? "text-yellow-400 w-6 h-6" : "text-yellow-400 w-4 h-4"} ${interactive ? "hover:scale-110 transition-transform" : ""}`}
+          onMouseEnter={() => interactive && setHover(i)}
+          onMouseLeave={() => interactive && setHover(0)}
+          onClick={() => interactive && onRate && onRate(i)}
+        >
+          <Icon.Star filled={i <= stars} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Avatar({ name, size = "md" }) {
+  const initials = name.split(" ").slice(-2).map(w => w[0]).join("").toUpperCase();
+  const colors = ["bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-violet-500", "bg-teal-500", "bg-sky-500"];
+  const color = colors[name.charCodeAt(0) % colors.length];
+  const sz = size === "sm" ? "w-7 h-7 text-xs" : size === "lg" ? "w-14 h-14 text-xl" : "w-9 h-9 text-sm";
+  return <div className={`${color} ${sz} rounded-full flex items-center justify-center text-white font-bold flex-shrink-0`}>{initials}</div>;
+}
+
+function DocCard({ doc, onClick, onBookmark, isBookmarked }) {
+  return (
+    <div
+      className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group relative"
+      onClick={() => onClick(doc)}
+    >
+      <div className="flex items-start gap-3">
+        <div className="w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 flex-shrink-0 group-hover:bg-indigo-100 transition-colors">
+          <Icon.FileText />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-semibold text-gray-900 text-sm leading-snug line-clamp-2 group-hover:text-indigo-700 transition-colors">{doc.title}</h3>
+            <button
+              className={`flex-shrink-0 p-1 rounded-lg transition-colors ${isBookmarked ? "text-indigo-600" : "text-gray-300 hover:text-gray-500"}`}
+              onClick={e => { e.stopPropagation(); onBookmark(doc.id); }}
+            >
+              <Icon.Bookmark filled={isBookmarked} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mt-1 truncate">{doc.subject} · {doc.lecturer}</p>
+          <div className="flex items-center gap-3 mt-2">
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_COLORS[doc.type]}`}>{doc.type}</span>
+            <span className="text-xs text-gray-400">{doc.year}</span>
+          </div>
+          <div className="flex items-center gap-3 mt-2">
+            <div className="flex items-center gap-1">
+              <StarRow rating={Math.round(doc.avgRating)} />
+              <span className="text-xs text-gray-500 ml-1">{doc.avgRating.toFixed(1)} ({doc.numRatings})</span>
+            </div>
+            <div className="flex items-center gap-1 text-gray-400 text-xs">
+              <Icon.Eye />{doc.views}
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 mt-2 line-clamp-2 leading-relaxed">{doc.description}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PAGES ────────────────────────────────────────────────────────────────────
+
+function HomePage({ docs, currentUser, onNav, onViewDoc, onBookmark, bookmarks }) {
+  const [query, setQuery] = useState("");
+  const trending = [...docs].sort((a, b) => b.views - a.views).slice(0, 3);
+  const recent = [...docs].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (query.trim()) onNav("explore", { query });
+  };
+
+  return (
+    <div>
+      {/* Hero */}
+      <div className="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 rounded-3xl p-10 mb-8 text-white relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-4 right-8 w-32 h-32 rounded-full bg-white" />
+          <div className="absolute bottom-2 right-32 w-16 h-16 rounded-full bg-white" />
+          <div className="absolute top-16 right-28 w-8 h-8 rounded-full bg-white" />
+        </div>
+        <div className="relative max-w-2xl">
+          <div className="inline-flex items-center gap-2 bg-white/20 rounded-full px-3 py-1 text-sm mb-4">
+            <Icon.BookOpen /><span>FTU Document Library</span>
+          </div>
+          <h1 className="text-3xl font-bold mb-2 leading-tight">Tìm tài liệu học tập<br />đúng môn, đúng thầy</h1>
+          <p className="text-indigo-200 mb-6 text-sm">Kho tài liệu chất lượng dành riêng cho sinh viên FTU — được đóng góp và đánh giá bởi chính cộng đồng</p>
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <div className="flex-1 flex items-center gap-2 bg-white rounded-xl px-4 py-3 text-gray-700 shadow-lg">
+              <Icon.Search />
+              <input
+                className="flex-1 bg-transparent outline-none text-sm placeholder:text-gray-400"
+                placeholder="Tìm theo môn học, giảng viên, loại tài liệu..."
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="bg-amber-400 hover:bg-amber-300 text-gray-900 font-semibold px-5 py-3 rounded-xl text-sm shadow-lg transition-colors">
+              Tìm kiếm
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Quick categories */}
+      <div className="mb-8">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Môn học phổ biến</h2>
+        <div className="flex flex-wrap gap-2">
+          {SUBJECTS.slice(0, 8).map(s => (
+            <button key={s} onClick={() => onNav("explore", { subject: s })}
+              className="px-3 py-1.5 bg-gray-100 hover:bg-indigo-100 hover:text-indigo-700 text-gray-600 text-sm rounded-lg transition-colors font-medium">
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Trending */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2 text-gray-900">
+            <span className="text-orange-500"><Icon.TrendingUp /></span>
+            <h2 className="font-bold text-lg">Tài liệu nổi bật</h2>
+          </div>
+          <button onClick={() => onNav("explore")} className="text-indigo-600 text-sm font-medium hover:underline">Xem tất cả →</button>
+        </div>
+        <div className="grid md:grid-cols-3 gap-4">
+          {trending.map(doc => (
+            <DocCard key={doc.id} doc={doc} onClick={onViewDoc} onBookmark={onBookmark} isBookmarked={bookmarks.includes(doc.id)} />
+          ))}
+        </div>
+      </div>
+
+      {/* Recent */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2 text-gray-900">
+            <span className="text-indigo-500"><Icon.Clock /></span>
+            <h2 className="font-bold text-lg">Mới đăng gần đây</h2>
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          {recent.map(doc => (
+            <DocCard key={doc.id} doc={doc} onClick={onViewDoc} onBookmark={onBookmark} isBookmarked={bookmarks.includes(doc.id)} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ExplorePage({ docs, initialFilters = {}, onViewDoc, onBookmark, bookmarks }) {
+  const [query, setQuery] = useState(initialFilters.query || "");
+  const [subject, setSubject] = useState(initialFilters.subject || "");
+  const [type, setType] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const filtered = docs
+    .filter(d => {
+      const q = query.toLowerCase();
+      return (!q || d.title.toLowerCase().includes(q) || d.subject.toLowerCase().includes(q) || d.lecturer.toLowerCase().includes(q))
+        && (!subject || d.subject === subject)
+        && (!type || d.type === type);
+    })
+    .sort((a, b) => {
+      if (sort === "rating") return b.avgRating - a.avgRating;
+      if (sort === "views") return b.views - a.views;
+      return new Date(b.date) - new Date(a.date);
+    });
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Khám phá tài liệu</h1>
+      {/* Search + Filter bar */}
+      <div className="flex gap-3 mb-4">
+        <div className="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 focus-within:border-indigo-400 transition-colors">
+          <span className="text-gray-400"><Icon.Search /></span>
+          <input
+            className="flex-1 bg-transparent outline-none text-sm placeholder:text-gray-400"
+            placeholder="Tìm kiếm tài liệu..."
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
+          {query && <button onClick={() => setQuery("")} className="text-gray-400 hover:text-gray-600"><Icon.X /></button>}
+        </div>
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${showFilters ? "bg-indigo-600 text-white border-indigo-600" : "bg-white border-gray-200 text-gray-600 hover:border-indigo-300"}`}
+        >
+          <Icon.Filter /> Lọc
+        </button>
+      </div>
+
+      {showFilters && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-4 grid md:grid-cols-3 gap-4">
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase mb-1.5 block">Môn học</label>
+            <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" value={subject} onChange={e => setSubject(e.target.value)}>
+              <option value="">Tất cả môn học</option>
+              {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase mb-1.5 block">Loại tài liệu</label>
+            <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" value={type} onChange={e => setType(e.target.value)}>
+              <option value="">Tất cả loại</option>
+              {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase mb-1.5 block">Sắp xếp theo</label>
+            <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-400" value={sort} onChange={e => setSort(e.target.value)}>
+              <option value="recent">Mới nhất</option>
+              <option value="rating">Đánh giá cao nhất</option>
+              <option value="views">Lượt xem nhiều nhất</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-gray-500">Tìm thấy <span className="font-semibold text-gray-800">{filtered.length}</span> tài liệu</p>
+        {(subject || type || query) && (
+          <button onClick={() => { setSubject(""); setType(""); setQuery(""); }} className="text-sm text-red-500 hover:text-red-700 font-medium">
+            Xóa bộ lọc
+          </button>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="text-center py-16 text-gray-400">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Icon.Search />
+          </div>
+          <p className="font-medium text-gray-600 mb-1">Không tìm thấy tài liệu nào</p>
+          <p className="text-sm">Thử thay đổi từ khóa hoặc bộ lọc</p>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {filtered.map(doc => (
+            <DocCard key={doc.id} doc={doc} onClick={onViewDoc} onBookmark={onBookmark} isBookmarked={bookmarks.includes(doc.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocDetailPage({ doc, currentUser, onBack, onBookmark, isBookmarked, onAddComment, onRate, userRating }) {
+  const [comment, setComment] = useState("");
+  const [myRating, setMyRating] = useState(userRating || 0);
+  const [ratingSubmitted, setRatingSubmitted] = useState(!!userRating);
+
+  const handleRate = (stars) => {
+    if (!currentUser) { alert("Vui lòng đăng nhập để đánh giá!"); return; }
+    if (ratingSubmitted) return;
+    setMyRating(stars);
+    onRate(doc.id, stars);
+    setRatingSubmitted(true);
+  };
+
+  const handleComment = () => {
+    if (!currentUser) { alert("Vui lòng đăng nhập để bình luận!"); return; }
+    if (!comment.trim()) return;
+    onAddComment(doc.id, comment.trim(), myRating);
+    setComment("");
+  };
+
+  return (
+    <div className="max-w-3xl">
+      <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-gray-800 mb-6 text-sm font-medium transition-colors">
+        <Icon.ChevronLeft /> Quay lại
+      </button>
+
+      {/* Header card */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 mb-5 shadow-sm">
+        <div className="flex items-start gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 flex-shrink-0">
+            <Icon.FileText />
+          </div>
+          <div className="flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${TYPE_COLORS[doc.type]} mb-2 inline-block`}>{doc.type}</span>
+                <h1 className="text-xl font-bold text-gray-900 leading-snug">{doc.title}</h1>
+              </div>
+              <button
+                onClick={() => onBookmark(doc.id)}
+                className={`p-2 rounded-xl transition-colors flex-shrink-0 ${isBookmarked ? "text-indigo-600 bg-indigo-50" : "text-gray-300 hover:text-gray-500 hover:bg-gray-50"}`}
+              >
+                <Icon.Bookmark filled={isBookmarked} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 mt-3 text-sm">
+              <div><span className="text-gray-400">Môn học:</span> <span className="font-medium text-gray-700">{doc.subject}</span></div>
+              <div><span className="text-gray-400">Giảng viên:</span> <span className="font-medium text-gray-700">{doc.lecturer}</span></div>
+              <div><span className="text-gray-400">Năm học:</span> <span className="font-medium text-gray-700">{doc.year}</span></div>
+              <div><span className="text-gray-400">Định dạng:</span> <span className="font-medium text-gray-700">{doc.fileType} · {doc.fileSize}</span></div>
+              <div><span className="text-gray-400">Người đăng:</span> <span className="font-medium text-gray-700">{doc.uploader}</span></div>
+              <div><span className="text-gray-400">Ngày đăng:</span> <span className="font-medium text-gray-700">{doc.date}</span></div>
+            </div>
+
+            <div className="flex items-center gap-4 mt-4">
+              <div className="flex items-center gap-2">
+                <StarRow rating={Math.round(doc.avgRating)} />
+                <span className="font-bold text-gray-900">{doc.avgRating.toFixed(1)}</span>
+                <span className="text-gray-400 text-sm">({doc.numRatings} đánh giá)</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-gray-400 text-sm">
+                <Icon.Eye />{doc.views} lượt xem
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-gray-100">
+          <p className="text-gray-600 text-sm leading-relaxed">{doc.description}</p>
+        </div>
+
+        {/* Preview placeholder */}
+        <div className="mt-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200 p-8 text-center">
+          <div className="text-gray-400 flex flex-col items-center gap-2">
+            <Icon.FileText />
+            <p className="text-sm font-medium text-gray-500">Xem trước tài liệu</p>
+            <p className="text-xs text-gray-400">Nội dung tài liệu sẽ hiển thị ở đây</p>
+          </div>
+        </div>
+
+        <button className="mt-4 w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors">
+          <Icon.Download /> Tải xuống tài liệu
+        </button>
+      </div>
+
+      {/* Rating section */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-5">
+        <h2 className="font-bold text-gray-900 mb-3">Đánh giá tài liệu</h2>
+        {ratingSubmitted ? (
+          <div className="flex items-center gap-3 p-3 bg-green-50 rounded-xl">
+            <StarRow rating={myRating} />
+            <span className="text-green-700 text-sm font-medium">Bạn đã đánh giá {myRating} sao. Cảm ơn!</span>
+          </div>
+        ) : (
+          <div>
+            <p className="text-sm text-gray-500 mb-3">Tài liệu này có hữu ích với bạn không?</p>
+            <div className="flex items-center gap-3">
+              <StarRow rating={myRating} interactive onRate={handleRate} />
+              {myRating > 0 && <span className="text-sm text-gray-500">{["", "Kém", "Tạm", "Ổn", "Tốt", "Xuất sắc!"][myRating]}</span>}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Comments */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-5">
+        <h2 className="font-bold text-gray-900 mb-4">Bình luận ({doc.comments.length})</h2>
+        {currentUser && (
+          <div className="flex gap-3 mb-5">
+            <Avatar name={currentUser.name} size="sm" />
+            <div className="flex-1">
+              <textarea
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400 resize-none transition-colors"
+                rows={3}
+                placeholder="Chia sẻ nhận xét của bạn về tài liệu này..."
+                value={comment}
+                onChange={e => setComment(e.target.value)}
+              />
+              <button
+                onClick={handleComment}
+                disabled={!comment.trim()}
+                className="mt-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 disabled:text-gray-400 text-white text-sm font-semibold rounded-lg transition-colors"
+              >
+                Gửi bình luận
+              </button>
+            </div>
+          </div>
+        )}
+
+        {doc.comments.length === 0 ? (
+          <p className="text-sm text-gray-400 text-center py-4">Chưa có bình luận nào. Hãy là người đầu tiên!</p>
+        ) : (
+          <div className="space-y-4">
+            {doc.comments.map(c => (
+              <div key={c.id} className="flex gap-3">
+                <Avatar name={c.user} size="sm" />
+                <div className="flex-1 bg-gray-50 rounded-xl p-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-semibold text-gray-800 text-sm">{c.user}</span>
+                    <div className="flex items-center gap-2">
+                      <StarRow rating={c.stars} />
+                      <span className="text-xs text-gray-400">{c.date}</span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-600">{c.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UploadPage({ currentUser, onUpload, onLoginRequired }) {
+  const [form, setForm] = useState({ title: "", subject: "", lecturer: "", year: "2025-2026", type: "Lecture Notes", description: "" });
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!currentUser) {
+    return (
+      <div className="text-center py-20">
+        <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600">
+          <Icon.Upload />
+        </div>
+        <h2 className="text-xl font-bold text-gray-900 mb-2">Đăng nhập để đăng tải</h2>
+        <p className="text-gray-500 mb-6 text-sm">Bạn cần có tài khoản để đóng góp tài liệu cho cộng đồng</p>
+        <button onClick={onLoginRequired} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
+          Đăng nhập ngay
+        </button>
+      </div>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <div className="text-center py-20">
+        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600 text-3xl">✓</div>
+        <h2 className="text-xl font-bold text-gray-900 mb-2">Đăng tải thành công!</h2>
+        <p className="text-gray-500 mb-6 text-sm">Tài liệu của bạn đã được thêm vào thư viện</p>
+        <button onClick={() => setSubmitted(false)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
+          Đăng tải thêm
+        </button>
+      </div>
+    );
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.title || !form.subject || !form.lecturer) { setError("Vui lòng điền đầy đủ các trường bắt buộc."); return; }
+    onUpload({ ...form, uploader: currentUser.name, uploaderID: currentUser.id });
+    setSubmitted(true);
+    setError("");
+  };
+
+  const field = (label, key, type = "text", required = false, opts) => (
+    <div>
+      <label className="text-sm font-semibold text-gray-700 mb-1.5 block">{label} {required && <span className="text-red-500">*</span>}</label>
+      {type === "select" ? (
+        <select className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400 bg-white" value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}>
+          {opts.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      ) : type === "textarea" ? (
+        <textarea className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400 resize-none" rows={4} placeholder={opts?.placeholder} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} />
+      ) : (
+        <input type="text" className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400" placeholder={opts?.placeholder} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="max-w-2xl">
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">Đăng tải tài liệu</h1>
+      <p className="text-gray-500 text-sm mb-6">Đóng góp tài liệu giúp ích cho cộng đồng FTU</p>
+
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+        {field("Tiêu đề tài liệu", "title", "text", true, { placeholder: "VD: Kinh tế Vĩ mô - Đề cương ôn tập Chương 4-6" })}
+        <div className="grid md:grid-cols-2 gap-5">
+          {field("Môn học", "subject", "select", true, ["Design Thinking", ...SUBJECTS.slice(1)])}
+          {field("Giảng viên", "lecturer", "text", true, { placeholder: "VD: Pham Thi My Dung" })}
+        </div>
+        <div className="grid md:grid-cols-2 gap-5">
+          {field("Năm học", "year", "select", false, ["2025-2026", "2024-2025", "2023-2024", "2022-2023"])}
+          {field("Loại tài liệu", "type", "select", false, TYPES)}
+        </div>
+        {field("Mô tả", "description", "textarea", false, { placeholder: "Mô tả nội dung tài liệu, phạm vi kiến thức, ghi chú đặc biệt..." })}
+
+        <div>
+          <label className="text-sm font-semibold text-gray-700 mb-1.5 block">Tệp tin</label>
+          <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center hover:border-indigo-300 transition-colors cursor-pointer">
+            <div className="text-indigo-400 flex justify-center mb-2"><Icon.Upload /></div>
+            <p className="text-sm text-gray-500">Kéo thả file vào đây hoặc <span className="text-indigo-600 font-medium">chọn file</span></p>
+            <p className="text-xs text-gray-400 mt-1">PDF, DOCX, PPTX — tối đa 20MB</p>
+          </div>
+        </div>
+
+        {error && <p className="text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+
+        <button type="submit" className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors">
+          <Icon.Upload /> Đăng tải tài liệu
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function ProfilePage({ user, docs, currentUser, bookmarks, onViewDoc, onBookmark, onBack }) {
+  const [tab, setTab] = useState("uploads");
+  const userDocs = docs.filter(d => d.uploaderID === user.id);
+  const savedDocs = docs.filter(d => bookmarks.includes(d.id));
+  const totalRatings = userDocs.reduce((s, d) => s + d.numRatings, 0);
+  const avgRating = userDocs.length > 0 ? (userDocs.reduce((s, d) => s + d.avgRating, 0) / userDocs.length).toFixed(1) : "—";
+
+  return (
+    <div className="max-w-3xl">
+      <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-gray-800 mb-6 text-sm font-medium"><Icon.ChevronLeft /> Quay lại</button>
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
+        <div className="flex items-center gap-5">
+          <Avatar name={user.name} size="lg" />
+          <div className="flex-1">
+            <h1 className="text-xl font-bold text-gray-900">{user.name}</h1>
+            <p className="text-sm text-gray-500">{user.email}</p>
+            <div className="flex gap-6 mt-3">
+              <div className="text-center"><p className="text-2xl font-bold text-indigo-600">{userDocs.length}</p><p className="text-xs text-gray-400">Tài liệu đăng</p></div>
+              <div className="text-center"><p className="text-2xl font-bold text-amber-500">{avgRating}</p><p className="text-xs text-gray-400">Đánh giá TB</p></div>
+              <div className="text-center"><p className="text-2xl font-bold text-emerald-600">{totalRatings}</p><p className="text-xs text-gray-400">Lượt đánh giá</p></div>
+              <div className="text-center"><p className="text-2xl font-bold text-gray-700">{userDocs.reduce((s, d) => s + d.views, 0)}</p><p className="text-xs text-gray-400">Lượt xem</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-1 mb-5 bg-gray-100 rounded-xl p-1 w-fit">
+        {[["uploads", "Tài liệu đã đăng"], ["saved", "Đã lưu"]].map(([k, label]) => (
+          <button key={k} onClick={() => setTab(k)}
+            className={`px-5 py-2 rounded-lg text-sm font-medium transition-colors ${tab === k ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "uploads" && (
+        userDocs.length === 0 ? (
+          <p className="text-center text-gray-400 py-10 text-sm">Chưa có tài liệu nào được đăng tải</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+            {userDocs.map(d => <DocCard key={d.id} doc={d} onClick={onViewDoc} onBookmark={onBookmark} isBookmarked={bookmarks.includes(d.id)} />)}
+          </div>
+        )
+      )}
+      {tab === "saved" && (
+        savedDocs.length === 0 ? (
+          <p className="text-center text-gray-400 py-10 text-sm">Chưa có tài liệu nào được lưu</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+            {savedDocs.map(d => <DocCard key={d.id} doc={d} onClick={onViewDoc} onBookmark={onBookmark} isBookmarked={true} />)}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+function AuthModal({ onClose, onLogin }) {
+  const [mode, setMode] = useState("login");
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+
+  const handle = (e) => {
+    e.preventDefault();
+    if (!form.email || !form.password) { setErr("Vui lòng điền đầy đủ thông tin."); return; }
+    if (mode === "register" && !form.name) { setErr("Vui lòng nhập tên của bạn."); return; }
+    onLogin({ id: 99, name: form.name || form.email.split("@")[0], email: form.email, uploads: 0, saved: [] });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="font-bold text-gray-900 text-lg">{mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><Icon.X /></button>
+        </div>
+        <form onSubmit={handle} className="space-y-4">
+          {mode === "register" && (
+            <input type="text" placeholder="Họ và tên" className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400"
+              value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+          )}
+          <input type="email" placeholder="Email" className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400"
+            value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+          <input type="password" placeholder="Mật khẩu" className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-400"
+            value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+          {err && <p className="text-red-500 text-xs">{err}</p>}
+          <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+            {mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
+          </button>
+        </form>
+        <p className="text-center text-sm text-gray-500 mt-4">
+          {mode === "login" ? "Chưa có tài khoản?" : "Đã có tài khoản?"}
+          <button onClick={() => setMode(mode === "login" ? "register" : "login")} className="text-indigo-600 font-medium ml-1 hover:underline">
+            {mode === "login" ? "Đăng ký" : "Đăng nhập"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── APP ROOT ────────────────────────────────────────────────────────────────
+export default function App() {
+  const [docs, setDocs] = useState(INITIAL_DOCS);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage] = useState({ name: "home" });
+  const [bookmarks, setBookmarks] = useState([]);
+  const [showAuth, setShowAuth] = useState(false);
+  const [ratings, setRatings] = useState({});
+
+  const navigate = (name, params = {}) => setPage({ name, ...params });
+
+  const viewDoc = (doc) => {
+    setDocs(prev => prev.map(d => d.id === doc.id ? { ...d, views: d.views + 1 } : d));
+    setPage({ name: "doc", docId: doc.id });
+  };
+
+  const toggleBookmark = (id) => {
+    setBookmarks(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const addDoc = (data) => {
+    const newDoc = {
+      id: docs.length + 1, ...data, views: 0, avgRating: 0, numRatings: 0,
+      date: new Date().toISOString().slice(0, 10), fileType: "PDF", fileSize: "N/A",
+      comments: []
+    };
+    setDocs(prev => [newDoc, ...prev]);
+  };
+
+  const addComment = (docId, text, stars) => {
+    if (!currentUser) return;
+    setDocs(prev => prev.map(d => {
+      if (d.id !== docId) return d;
+      const newComment = { id: d.comments.length + 1, user: currentUser.name, userID: currentUser.id, text, stars: stars || 5, date: new Date().toISOString().slice(0, 10) };
+      return { ...d, comments: [...d.comments, newComment] };
+    }));
+  };
+
+  const rateDoc = (docId, stars) => {
+    if (!currentUser) return;
+    setRatings(prev => ({ ...prev, [`${currentUser.id}_${docId}`]: stars }));
+    setDocs(prev => prev.map(d => {
+      if (d.id !== docId) return d;
+      const newTotal = d.avgRating * d.numRatings + stars;
+      const newCount = d.numRatings + 1;
+      return { ...d, avgRating: Math.round((newTotal / newCount) * 10) / 10, numRatings: newCount };
+    }));
+  };
+
+  const currentDoc = page.name === "doc" ? docs.find(d => d.id === page.docId) : null;
+  const profileUser = page.name === "profile" ? INITIAL_USERS.find(u => u.id === page.userId) || currentUser : null;
+
+  const navItems = [
+    { key: "home", label: "Trang chủ" },
+    { key: "explore", label: "Khám phá" },
+    { key: "upload", label: "Đăng tải" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans">
+      {/* NAV */}
+      <nav className="bg-white border-b border-gray-100 sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-6">
+          <button onClick={() => navigate("home")} className="flex items-center gap-2 flex-shrink-0">
+            <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
+              <span className="text-white text-xs font-black">F</span>
+            </div>
+            <span className="font-bold text-indigo-700 text-lg tracking-tight">FileTU</span>
+          </button>
+
+          <div className="flex-1 flex gap-1">
+            {navItems.map(n => (
+              <button key={n.key} onClick={() => navigate(n.key)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${page.name === n.key ? "bg-indigo-50 text-indigo-700" : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"}`}>
+                {n.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {currentUser ? (
+              <div className="flex items-center gap-2">
+                <button onClick={() => navigate("profile", { userId: currentUser.id })} className="flex items-center gap-2 hover:bg-gray-50 rounded-xl px-2 py-1 transition-colors">
+                  <Avatar name={currentUser.name} size="sm" />
+                  <span className="text-sm font-medium text-gray-700 hidden sm:block">{currentUser.name.split(" ").slice(-1)[0]}</span>
+                </button>
+                <button onClick={() => setCurrentUser(null)} className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-50 transition-colors" title="Đăng xuất">
+                  <Icon.LogOut />
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => setShowAuth(true)} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
+                <Icon.User /> Đăng nhập
+              </button>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* MAIN */}
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        {page.name === "home" && (
+          <HomePage docs={docs} currentUser={currentUser} onNav={navigate} onViewDoc={viewDoc} onBookmark={toggleBookmark} bookmarks={bookmarks} />
+        )}
+        {page.name === "explore" && (
+          <ExplorePage docs={docs} initialFilters={{ query: page.query, subject: page.subject }} onViewDoc={viewDoc} onBookmark={toggleBookmark} bookmarks={bookmarks} />
+        )}
+        {page.name === "upload" && (
+          <UploadPage currentUser={currentUser} onUpload={addDoc} onLoginRequired={() => setShowAuth(true)} />
+        )}
+        {page.name === "doc" && currentDoc && (
+          <DocDetailPage
+            doc={currentDoc} currentUser={currentUser}
+            onBack={() => navigate("explore")}
+            onBookmark={toggleBookmark}
+            isBookmarked={bookmarks.includes(currentDoc.id)}
+            onAddComment={addComment}
+            onRate={rateDoc}
+            userRating={currentUser ? ratings[`${currentUser.id}_${currentDoc.id}`] : null}
+          />
+        )}
+        {page.name === "profile" && profileUser && (
+          <ProfilePage user={profileUser} docs={docs} currentUser={currentUser} bookmarks={bookmarks} onViewDoc={viewDoc} onBookmark={toggleBookmark} onBack={() => navigate("home")} />
+        )}
+      </main>
+
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} onLogin={user => { setCurrentUser(user); setShowAuth(false); }} />}
+    </div>
+  );
+}
